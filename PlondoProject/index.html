@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TimeClock</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet" />
+  <script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #0a0a0a; }
+
+    .app {
+      min-height: 100vh;
+      background: #0a0a0a;
+      color: #e8e2d4;
+      font-family: 'DM Mono', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 40px 20px;
+    }
+    .header { text-align: center; margin-bottom: 48px; }
+    .header h1 {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(48px, 8vw, 96px);
+      letter-spacing: 8px;
+      background: linear-gradient(135deg, #e8e2d4 0%, #c4a96b 50%, #e8e2d4 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      line-height: 1;
+    }
+    .header p { font-size: 11px; letter-spacing: 4px; color: #5a5248; text-transform: uppercase; margin-top: 8px; }
+    .clock-display {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: clamp(32px, 5vw, 56px);
+      letter-spacing: 4px;
+      color: #c4a96b;
+      margin-bottom: 48px;
+      text-align: center;
+    }
+    .panel { background: #111; border: 1px solid #222; border-radius: 2px; padding: 40px; width: 100%; max-width: 440px; }
+    .panel-title { font-family: 'Bebas Neue', sans-serif; font-size: 28px; letter-spacing: 4px; color: #c4a96b; margin-bottom: 32px; text-align: center; }
+    .select-user {
+      width: 100%; background: #0a0a0a; border: 1px solid #333; color: #e8e2d4;
+      font-family: 'DM Mono', monospace; font-size: 13px; padding: 12px 16px;
+      margin-bottom: 16px; border-radius: 1px; cursor: pointer; appearance: none; outline: none; transition: border-color 0.2s;
+    }
+    .select-user:focus { border-color: #c4a96b; }
+    .pin-label { font-size: 10px; letter-spacing: 3px; color: #5a5248; text-transform: uppercase; margin-bottom: 8px; display: block; }
+    .pin-dots { display: flex; gap: 12px; justify-content: center; margin-bottom: 24px; }
+    .pin-dot { width: 16px; height: 16px; border-radius: 50%; border: 1px solid #333; background: transparent; transition: all 0.15s; }
+    .pin-dot.filled { background: #c4a96b; border-color: #c4a96b; box-shadow: 0 0 8px rgba(196,169,107,0.5); }
+    .numpad { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+    .num-btn {
+      background: #0a0a0a; border: 1px solid #222; color: #e8e2d4;
+      font-family: 'DM Mono', monospace; font-size: 18px; padding: 18px;
+      cursor: pointer; border-radius: 1px; transition: all 0.15s; text-align: center;
+    }
+    .num-btn:hover { border-color: #444; background: #161616; }
+    .num-btn:active { background: #1e1e1e; transform: scale(0.97); }
+    .num-btn.clear { font-size: 13px; letter-spacing: 1px; color: #5a5248; }
+    .num-btn.enter { background: #c4a96b; color: #0a0a0a; border-color: #c4a96b; font-family: 'Bebas Neue', sans-serif; font-size: 20px; letter-spacing: 2px; }
+    .num-btn.enter:hover { background: #d4b97b; }
+    .error-msg { text-align: center; font-size: 11px; letter-spacing: 2px; color: #c46b6b; text-transform: uppercase; min-height: 20px; margin-top: 8px; }
+    .dashboard { width: 100%; max-width: 500px; }
+    .user-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 32px; }
+    .user-name { font-family: 'Bebas Neue', sans-serif; font-size: 36px; letter-spacing: 4px; color: #e8e2d4; }
+    .user-status { font-size: 10px; letter-spacing: 3px; text-transform: uppercase; margin-top: 4px; }
+    .status-in { color: #6bc47a; }
+    .status-out { color: #5a5248; }
+    .logout-btn {
+      background: transparent; border: 1px solid #333; color: #5a5248;
+      font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 2px;
+      text-transform: uppercase; padding: 8px 14px; cursor: pointer; border-radius: 1px; transition: all 0.2s;
+    }
+    .logout-btn:hover { border-color: #555; color: #888; }
+    .timer-large {
+      font-family: 'Bebas Neue', sans-serif; font-size: clamp(48px, 10vw, 80px);
+      letter-spacing: 4px; color: #6bc47a; text-align: center; margin: 32px 0; transition: color 0.3s;
+    }
+    .timer-large.idle { color: #2a2a2a; }
+    .action-btn {
+      width: 100%; padding: 20px; font-family: 'Bebas Neue', sans-serif;
+      font-size: 28px; letter-spacing: 6px; border: none; border-radius: 1px;
+      cursor: pointer; transition: all 0.2s; margin-bottom: 12px;
+    }
+    .btn-in { background: #6bc47a; color: #0a0a0a; }
+    .btn-in:hover { background: #7dd48a; transform: translateY(-1px); }
+    .btn-out { background: transparent; border: 2px solid #c46b6b; color: #c46b6b; }
+    .btn-out:hover { background: rgba(196,107,107,0.1); transform: translateY(-1px); }
+    .recent-title {
+      font-size: 10px; letter-spacing: 4px; color: #5a5248; text-transform: uppercase;
+      margin: 32px 0 12px; padding-bottom: 8px; border-bottom: 1px solid #1a1a1a;
+    }
+    .record-row {
+      display: grid; grid-template-columns: 1fr 1fr 80px; gap: 8px;
+      padding: 10px 0; border-bottom: 1px solid #141414; font-size: 11px; color: #7a7468;
+    }
+    .record-row span:last-child { text-align: right; color: #c4a96b; }
+    .admin-panel { width: 100%; max-width: 900px; }
+    .admin-header {
+      display: flex; justify-content: space-between; align-items: center;
+      margin-bottom: 32px; padding-bottom: 16px; border-bottom: 1px solid #1a1a1a;
+    }
+    .admin-title { font-family: 'Bebas Neue', sans-serif; font-size: 48px; letter-spacing: 6px; color: #c4a96b; }
+    .tabs { display: flex; gap: 4px; margin-bottom: 24px; }
+    .tab-btn {
+      background: transparent; border: 1px solid #222; color: #5a5248;
+      font-family: 'DM Mono', monospace; font-size: 10px; letter-spacing: 3px;
+      text-transform: uppercase; padding: 8px 20px; cursor: pointer; border-radius: 1px; transition: all 0.2s;
+    }
+    .tab-btn.active { border-color: #c4a96b; color: #c4a96b; background: rgba(196,169,107,0.05); }
+    .tab-btn:hover:not(.active) { border-color: #444; color: #888; }
+    .admin-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .admin-table th {
+      font-size: 9px; letter-spacing: 3px; color: #5a5248; text-transform: uppercase;
+      padding: 10px 16px; text-align: left; border-bottom: 1px solid #1a1a1a;
+    }
+    .admin-table td { padding: 12px 16px; border-bottom: 1px solid #111; color: #7a7468; }
+    .admin-table tr:hover td { background: #0e0e0e; }
+    .badge-in { display: inline-block; background: rgba(107,196,122,0.15); color: #6bc47a; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 8px; border-radius: 1px; }
+    .badge-out { display: inline-block; background: rgba(196,107,107,0.1); color: #c46b6b; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; padding: 3px 8px; border-radius: 1px; }
+    .stat-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 32px; }
+    .stat-card { background: #111; border: 1px solid #1a1a1a; padding: 20px; border-radius: 1px; }
+    .stat-card .label { font-size: 9px; letter-spacing: 3px; color: #5a5248; text-transform: uppercase; margin-bottom: 8px; }
+    .stat-card .value { font-family: 'Bebas Neue', sans-serif; font-size: 32px; letter-spacing: 2px; color: #c4a96b; }
+    .stat-card .sub { font-size: 10px; color: #3a3832; margin-top: 4px; }
+    .live-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #6bc47a; margin-right: 6px; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .empty-state { text-align: center; padding: 60px 20px; color: #3a3832; font-size: 11px; letter-spacing: 3px; text-transform: uppercase; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { useState, useEffect } = React;
+
+    const USERS = [
+      { id: "u1", name: "Alex Rivera", pin: "1234", role: "user" },
+      { id: "u2", name: "Jordan Lee", pin: "5678", role: "user" },
+      { id: "u3", name: "Sam Chen", pin: "9012", role: "user" },
+      { id: "admin", name: "Admin", pin: "0000", role: "admin" },
+    ];
+
+    const formatTime = (ms) => {
+      const h = Math.floor(ms / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      const s = Math.floor((ms % 60000) / 1000);
+      return `${String(h).padStart(2,"0")}:${String(m).padStart(2,"0")}:${String(s).padStart(2,"0")}`;
+    };
+
+    const formatDateTime = (ts) => {
+      const d = new Date(ts);
+      return d.toLocaleString("en-US", { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    };
+
+    const formatDuration = (ms) => {
+      if (!ms) return "-";
+      const h = Math.floor(ms / 3600000);
+      const m = Math.floor((ms % 3600000) / 60000);
+      return h > 0 ? `${h}h ${m}m` : `${m}m`;
+    };
+
+    const storageKey = "timeclock_records";
+    const loadRecords = () => { try { return JSON.parse(localStorage.getItem(storageKey) || "[]"); } catch { return []; } };
+    const saveRecords = (r) => { try { localStorage.setItem(storageKey, JSON.stringify(r)); } catch {} };
+
+    function App() {
+      const [currentUser, setCurrentUser] = useState(null);
+      const [records, setRecords] = useState(loadRecords);
+      const [now, setNow] = useState(Date.now());
+      const [selectedUserId, setSelectedUserId] = useState(USERS[0].id);
+      const [pin, setPin] = useState("");
+      const [error, setError] = useState("");
+      const [adminTab, setAdminTab] = useState("overview");
+      const [filterUser, setFilterUser] = useState("all");
+
+      useEffect(() => { const t = setInterval(() => setNow(Date.now()), 1000); return () => clearInterval(t); }, []);
+
+      const updateRecords = (nr) => { setRecords(nr); saveRecords(nr); };
+      const handlePin = (d) => { if (pin.length < 4) setPin(p => p + d); };
+      const handleClear = () => { setPin(""); setError(""); };
+      const handleEnter = () => {
+        const user = USERS.find(u => u.id === selectedUserId);
+        if (!user) return;
+        if (pin === user.pin) { setCurrentUser(user); setPin(""); setError(""); }
+        else { setError("Invalid PIN"); setPin(""); }
+      };
+      const handleLogout = () => { setCurrentUser(null); setPin(""); setError(""); };
+
+      const activeRecord = records.find(r => r.userId === currentUser?.id && !r.clockOut);
+      const handleClockIn = () => updateRecords([{ id: Date.now(), userId: currentUser.id, userName: currentUser.name, clockIn: Date.now(), clockOut: null }, ...records]);
+      const handleClockOut = () => updateRecords(records.map(r => r.id === activeRecord.id ? { ...r, clockOut: Date.now() } : r));
+
+      const userRecords = currentUser ? records.filter(r => r.userId === currentUser.id).slice(0, 10) : [];
+      const clockedInNow = USERS.filter(u => u.role !== "admin").filter(u => records.some(r => r.userId === u.id && !r.clockOut));
+      const todayRecords = records.filter(r => new Date(r.clockIn).toDateString() === new Date().toDateString());
+      const totalHoursToday = todayRecords.reduce((acc, r) => acc + ((r.clockOut || now) - r.clockIn), 0);
+      const filteredRecords = adminTab === "records" ? records.filter(r => filterUser === "all" || r.userId === filterUser) : [];
+
+      return (
+        <div className="app">
+          <div className="header">
+            <h1>TIMECLOCK</h1>
+            <p>Employee Time Tracking System</p>
+          </div>
+
+          <div className="clock-display">
+            {new Date(now).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" })}
+          </div>
+
+          {!currentUser && (
+            <div className="panel">
+              <div className="panel-title">CLOCK IN</div>
+              <select className="select-user" value={selectedUserId} onChange={e => { setSelectedUserId(e.target.value); setPin(""); setError(""); }}>
+                {USERS.map(u => <option key={u.id} value={u.id}>{u.name}{u.role === "admin" ? " (Admin)" : ""}</option>)}
+              </select>
+              <span className="pin-label">Enter PIN</span>
+              <div className="pin-dots">
+                {[0,1,2,3].map(i => <div key={i} className={`pin-dot${i < pin.length ? " filled" : ""}`} />)}
+              </div>
+              <div className="numpad">
+                {[1,2,3,4,5,6,7,8,9].map(n => (
+                  <button key={n} className="num-btn" onClick={() => handlePin(String(n))}>{n}</button>
+                ))}
+                <button className="num-btn clear" onClick={handleClear}>CLR</button>
+                <button className="num-btn" onClick={() => handlePin("0")}>0</button>
+                <button className="num-btn enter" onClick={handleEnter}>GO</button>
+              </div>
+              <div className="error-msg">{error}</div>
+            </div>
+          )}
+
+          {currentUser && currentUser.role === "user" && (
+            <div className="dashboard">
+              <div className="user-header">
+                <div>
+                  <div className="user-name">{currentUser.name}</div>
+                  <div className={`user-status ${activeRecord ? "status-in" : "status-out"}`}>
+                    {activeRecord && <span className="live-dot" />}
+                    {activeRecord ? "Clocked In" : "Clocked Out"}
+                  </div>
+                </div>
+                <button className="logout-btn" onClick={handleLogout}>LOG OUT</button>
+              </div>
+              <div className={`timer-large${!activeRecord ? " idle" : ""}`}>
+                {activeRecord ? formatTime(now - activeRecord.clockIn) : "00:00:00"}
+              </div>
+              {!activeRecord
+                ? <button className="action-btn btn-in" onClick={handleClockIn}>CLOCK IN</button>
+                : <button className="action-btn btn-out" onClick={handleClockOut}>CLOCK OUT</button>
+              }
+              {userRecords.length > 0 && (
+                <>
+                  <div className="recent-title">Recent Sessions</div>
+                  {userRecords.map(r => (
+                    <div className="record-row" key={r.id}>
+                      <span>{formatDateTime(r.clockIn)}</span>
+                      <span>{r.clockOut ? formatDateTime(r.clockOut) : <span className="badge-in">Active</span>}</span>
+                      <span>{r.clockOut ? formatDuration(r.clockOut - r.clockIn) : formatDuration(now - r.clockIn)}</span>
+                    </div>
+                  ))}
+                </>
+              )}
+            </div>
+          )}
+
+          {currentUser && currentUser.role === "admin" && (
+            <div className="admin-panel">
+              <div className="admin-header">
+                <div className="admin-title">ADMIN VIEW</div>
+                <button className="logout-btn" onClick={handleLogout}>LOG OUT</button>
+              </div>
+              <div className="stat-cards">
+                <div className="stat-card">
+                  <div className="label">Clocked In Now</div>
+                  <div className="value">{clockedInNow.length}</div>
+                  <div className="sub">{clockedInNow.map(u => u.name).join(", ") || "No one active"}</div>
+                </div>
+                <div className="stat-card">
+                  <div className="label">Sessions Today</div>
+                  <div className="value">{todayRecords.length}</div>
+                  <div className="sub">across all employees</div>
+                </div>
+                <div className="stat-card">
+                  <div className="label">Hours Today</div>
+                  <div className="value">{formatDuration(totalHoursToday)}</div>
+                  <div className="sub">total team hours</div>
+                </div>
+                <div className="stat-card">
+                  <div className="label">Total Records</div>
+                  <div className="value">{records.length}</div>
+                  <div className="sub">all time</div>
+                </div>
+              </div>
+              <div className="tabs">
+                <button className={`tab-btn${adminTab === "overview" ? " active" : ""}`} onClick={() => setAdminTab("overview")}>LIVE STATUS</button>
+                <button className={`tab-btn${adminTab === "records" ? " active" : ""}`} onClick={() => setAdminTab("records")}>ALL RECORDS</button>
+              </div>
+              {adminTab === "overview" && (
+                <table className="admin-table">
+                  <thead><tr><th>Employee</th><th>Status</th><th>Session Start</th><th>Duration</th></tr></thead>
+                  <tbody>
+                    {USERS.filter(u => u.role !== "admin").map(u => {
+                      const active = records.find(r => r.userId === u.id && !r.clockOut);
+                      const lastRec = records.find(r => r.userId === u.id);
+                      return (
+                        <tr key={u.id}>
+                          <td style={{ color: "#e8e2d4" }}>{u.name}</td>
+                          <td>{active ? <span className="badge-in">● In</span> : <span className="badge-out">Out</span>}</td>
+                          <td>{active ? formatDateTime(active.clockIn) : lastRec ? `Last: ${formatDateTime(lastRec.clockIn)}` : "No records"}</td>
+                          <td style={{ color: "#c4a96b" }}>{active ? formatTime(now - active.clockIn) : lastRec?.clockOut ? formatDuration(lastRec.clockOut - lastRec.clockIn) : "-"}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              )}
+              {adminTab === "records" && (
+                <>
+                  <div style={{ marginBottom: 16 }}>
+                    <select className="select-user" style={{ maxWidth: 220 }} value={filterUser} onChange={e => setFilterUser(e.target.value)}>
+                      <option value="all">All Employees</option>
+                      {USERS.filter(u => u.role !== "admin").map(u => <option key={u.id} value={u.id}>{u.name}</option>)}
+                    </select>
+                  </div>
+                  {filteredRecords.length === 0
+                    ? <div className="empty-state">No records found</div>
+                    : (
+                      <table className="admin-table">
+                        <thead><tr><th>Employee</th><th>Clock In</th><th>Clock Out</th><th>Duration</th><th>Status</th></tr></thead>
+                        <tbody>
+                          {filteredRecords.map(r => (
+                            <tr key={r.id}>
+                              <td style={{ color: "#e8e2d4" }}>{r.userName}</td>
+                              <td>{formatDateTime(r.clockIn)}</td>
+                              <td>{r.clockOut ? formatDateTime(r.clockOut) : "—"}</td>
+                              <td style={{ color: "#c4a96b" }}>{r.clockOut ? formatDuration(r.clockOut - r.clockIn) : formatTime(now - r.clockIn)}</td>
+                              <td>{r.clockOut ? <span className="badge-out">Complete</span> : <span className="badge-in">Active</span>}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )
+                  }
+                </>
+              )}
+            </div>
+          )}
+        </div>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById("root"));
+    root.render(<App />);
+  </script>
+</body>
+</html>
